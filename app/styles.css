@@ -81,9 +81,10 @@ h1, h2, h3, p { margin: 0; }
 .balance-value { font-weight: 740; font-size: clamp(2.05rem, 4.5vw, 3.85rem); line-height: 1.14; letter-spacing: -.07em; font-variant-numeric: tabular-nums; margin: 6px 0; }
 .balance-allocation { flex-basis: 31%; min-width: 220px; }
 .allocation-bar { display: flex; height: 10px; border-radius: 99px; overflow: hidden; margin: 12px 0 10px; }
-.allocation-bar span:first-child, .allocation-labels span:first-child i { background: #2b6352; }
-.allocation-bar span:last-child, .allocation-labels span:last-child i { background: #afcd6c; }
-.allocation-bar span:last-child { flex: 1; }
+.allocation-bar .segment-daily, .allocation-labels .segment-daily { background: #2b6352; }
+.allocation-bar .segment-savings, .allocation-labels .segment-savings { background: #afcd6c; }
+.allocation-bar .segment-investment, .allocation-labels .segment-investment { background: #e0a93b; }
+.allocation-bar { background: #e3ebdc; }
 .allocation-labels { display: flex; flex-wrap: wrap; gap: 9px 16px; font-size: .75rem; color: #4c685b; }
 .allocation-labels span { display: flex; align-items: center; gap: 6px; }
 .allocation-labels i { width: 8px; height: 8px; border-radius: 50%; }
@@ -92,10 +93,14 @@ h1, h2, h3, p { margin: 0; }
 .section-heading h2, .panel-heading h2 { font-size: 1.25rem; letter-spacing: -.035em; }
 .account-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .account-card { min-height: 144px; border-radius: 15px; padding: 17px 20px; display: grid; gap: 16px; border: 1px solid #d9e7d0; background: #e8f0df; }
-.account-1 { border-color: #204f43; background: #204f43; color: #f2f8f2; }
+.account-savings { border-color: #204f43; background: #204f43; color: #f2f8f2; }
+.account-investment { border-color: #8a6a1c; background: #f5e9c8; }
+.account-rate { margin-top: 8px; font-size: .74rem; line-height: 1.4; color: #5c4a14; }
+.open-investment { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-top: 14px; flex-wrap: wrap; }
+.open-investment p { margin: 2px 0 0; }
 .account-top { display: flex; justify-content: space-between; align-items: center; }
 .account-symbol { display: grid; place-content: center; width: 33px; height: 33px; background: #fff9; border-radius: 9px; color: #31584a; }
-.account-1 .account-symbol { background: #ffffff19; color: #e0efa6; }
+.account-savings .account-symbol { background: #ffffff19; color: #e0efa6; }
 .account-number { font-size: .81rem; font-variant-numeric: tabular-nums; }
 .account-card h3 { font-size: .85rem; font-weight: 600; }
 .account-value { font-size: clamp(1.38rem, 2.35vw, 2rem); margin-top: 3px; font-weight: 720; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }

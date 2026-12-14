@@ -13,7 +13,8 @@ Ekran logowania, `POST /api/login`, `POST /api/logout`, ciasteczko sesji, weryfi
 2. „Uzupełnij danymi demo” wpisuje `demo@brzeg.local` / `BrzegDemo2026!` i czyści komunikat błędu.
 3. Po „Zaloguj się” przeglądarka wysyła `POST /api/login` `{email, password}`.
 4. Serwer: normalizuje e-mail (`trim` + małe litery), sprawdza hasło (scrypt, porównanie w stałym czasie), generuje losowy token (32 bajty, base64url), zapisuje w bazie **tylko jego skrót SHA-256**, ustawia ciasteczko.
-5. Sukces → `200 {ok:true}`; UI przeładowuje stronę i pokazuje pulpit.
+5. Po utworzeniu sesji serwer nalicza zaległe odsetki konta inwestycyjnego klienta (jeśli je ma i minęła co najmniej jedna doba od ostatniego naliczenia); klient bez konta inwestycyjnego nie jest tym dotknięty.
+6. Sukces → `200 {ok:true}`; UI przeładowuje stronę i pokazuje pulpit.
 
 ### Ciasteczko
 `brzeg_session`; `HttpOnly`, `SameSite=Strict`, `Path=/`, `Max-Age` = 8 h (28 800 s). Brak flagi `Secure`.
@@ -32,6 +33,7 @@ Token musi mieć format 43 znaków `[A-Za-z0-9_-]`, istnieć w bazie (po skróci
 | RB-L3 | Komunikat błędu logowania jest taki sam dla złego e-maila i złego hasła („Nieprawidłowy e-mail lub hasło.”, 401) – brak ujawniania istnienia konta. |
 | RB-L4 | Wygasłe sesje są usuwane z bazy przy każdym udanym logowaniu (jakiegokolwiek użytkownika). |
 | RB-L5 | Wylogowanie unieważnia sesję po stronie serwera, nie tylko ciasteczko. |
+| RB-L6 | Logowanie jest jednym z momentów „leniwego” naliczania odsetek konta inwestycyjnego (zob. [06-model-danych.md](06-model-danych.md), RB-D7). |
 
 ## Przypadki brzegowe
 | # | Sytuacja | Zachowanie |

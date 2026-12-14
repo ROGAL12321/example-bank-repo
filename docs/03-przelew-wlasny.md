@@ -36,7 +36,7 @@ Okno „Nowy przelew” (formularz + ekran potwierdzenia), `POST /api/transfers`
 | RB-08 | Ten sam `requestId` z innymi parametrami jest odrzucany. | 409 „Identyfikator przelewu został już użyty dla innej operacji.” |
 | RB-09 | Niepoprawny `requestId`. | 400 „Odśwież formularz i ponów próbę.” |
 
-Kolejność kontroli na serwerze: rachunki różne → tytuł → requestId → format kwoty/zero → (transakcja) duplikat → istnienie rachunków → saldo.
+Kolejność kontroli na serwerze: rachunki różne → tytuł → requestId → format kwoty/zero → (transakcja) duplikat → istnienie rachunków → saldo → maksymalne saldo konta inwestycyjnego (9 999 999,99 zł; 409 „Przekroczono maksymalne saldo konta inwestycyjnego (9 999 999,99 zł).”). Przed kontrolami, w tej samej transakcji, naliczane są zaległe odsetki konta inwestycyjnego.
 
 ## Przypadki brzegowe
 
@@ -62,6 +62,15 @@ Kolejność kontroli na serwerze: rachunki różne → tytuł → requestId → 
 | API: ID rachunku innego klienta lub nieistniejące | 404 (nie ujawnia, czy rachunek istnieje u innego klienta). |
 | API: ID nie jest tekstem / brak | 400 „Wybierz dwa różne rachunki.”. |
 | Kierunek odwrotny (oszczędnościowe → osobiste) | Dozwolony bez ograniczeń. |
+
+### Konto inwestycyjne
+| Sytuacja | Zachowanie |
+|---|---|
+| Wpłata w dobie D (także w dobie otwarcia konta) | Nie zmienia odsetek za dobę D; środki zarabiają od doby D+1. |
+| Wypłata po przerwie w korzystaniu z aplikacji | Najpierw naliczane są zaległe odsetki od dotychczasowego salda, potem wykonywana jest wypłata. |
+| Wpłata przekraczająca maksymalne saldo (9 999 999,99 zł) | 409, przelew odrzucony w całości, salda bez zmian. Wpłata dokładnie do limitu jest dozwolona. |
+| Wypłata z konta o saldzie na limicie | Dozwolona; po niej odsetki są ponownie naliczane. |
+| Ponowienie przelewu z tym samym `requestId` po osiągnięciu limitu | 200, bez ponownego sprawdzania limitu (duplikat sprawdzany przed saldem i limitem). |
 
 ### Idempotentność i ponowienia
 | Sytuacja | Zachowanie |

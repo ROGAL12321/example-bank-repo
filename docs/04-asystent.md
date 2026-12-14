@@ -17,7 +17,7 @@ Tekst jest zamieniany na małe litery, bez polskich znaków diakrytycznych (ł �
 | # | Warunek (fragmenty w tekście) | Odpowiedź |
 |---|---|---|
 | 1 | `ostatn`, `histori`, `operacj` | Ostatni przelew: kwota, data, „z X na Y”; brak przelewów → „Nie masz jeszcze żadnych operacji.” |
-| 2 | `sald`, `srodk`, „ile/stan … kon”, `rachunk` **i jednocześnie brak** `przelew`/`przelac` | Salda: `oszczed` → tylko oszczędnościowe; `osobis` → tylko osobiste; inaczej oba (każdy w osobnej linii) |
+| 2 | `sald`, `srodk`, „ile/stan … kon”, `rachunk` **i jednocześnie brak** `przelew`/`przelac` | Salda: `inwestycyj` → tylko inwestycyjne; `oszczed` → tylko oszczędnościowe; `osobis` → tylko osobiste; inaczej oba (każdy w osobnej linii) |
 | 3 | `przelew`, `przelac`, `przenies`, `wyslac` | Instrukcja wykonania przelewu w formularzu |
 | 4 | brak dopasowania | Komunikat o możliwościach asystenta |
 
@@ -46,7 +46,7 @@ Tekst jest zamieniany na małe litery, bez polskich znaków diakrytycznych (ł �
 | 13 | Wygasła sesja | Odpowiedź asystenta zawiera komunikat błędu (np. „Zaloguj się ponownie, aby kontynuować.”). |
 | 14 | Błąd sieci/serwera | W czacie pojawia się komunikat błędu jako wiadomość asystenta. |
 | 15 | Klikanie podpowiedzi w trakcie oczekiwania | Zablokowane (`busy`). |
-| 16 | Rozpoznawanie rachunków | Po stałych identyfikatorach `daily` (osobisty) i `savings` (oszczędnościowy) – nowe rachunki nie będą filtrowane. |
+| 16 | Rozpoznawanie rachunków | Po rodzaju rachunku (`daily`, `savings`, `investment`). „Ostatni przelew” pomija wpisy „Odsetki”. Asystent nie otwiera kont ani nie wykonuje przelewów. |
 | 17 | Odpowiedź po przelewie w tej samej sesji | Asystent czyta bazę przy każdym pytaniu, więc zawsze podaje aktualne dane (nawet jeśli UI nie jest odświeżony). |
 | 18 | Dopasowania częściowe | Reguły szukają fragmentów słów, np. „rachunkowość” → reguła salda. |
 

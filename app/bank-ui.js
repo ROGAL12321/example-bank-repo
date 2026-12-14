@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { money, formatDate } from '../lib/presentation.js';
+import { money, formatDate, formatDay, allocationSegments, defaultTransferPair } from '../lib/presentation.js';
 
 async function post(action, body) {
   const response = await fetch('/api/' + action, {
@@ -63,22 +63,26 @@ export function Login({ demoEmail, demoPassword }) {
   </main>;
 }
 
-function AccountCard({ account, index }) {
-  return <article className={'account-card account-' + index}>
-    <div className="account-top"><span className="account-symbol" aria-hidden="true">{index === 0 ? '▤' : '◈'}</span><span className="account-number">•••• {account.lastDigits}</span></div>
-    <div><h3>{account.name}</h3><div className="account-value">{money(account.balance)}</div></div>
+const SYMBOLS = { daily: '▤', savings: '◈', investment: '↗' };
+
+function AccountCard({ account }) {
+  return <article className={'account-card account-' + account.kind}>
+    <div className="account-top"><span className="account-symbol" aria-hidden="true">{SYMBOLS[account.kind]}</span><span className="account-number">•••• {account.lastDigits}</span></div>
+    <div><h3>{account.name}</h3><div className="account-value">{money(account.balance)}</div>
+      {account.kind === 'investment' && <p className="account-rate">{account.rate}% rocznie · Tryb demonstracyjny<br />Odsetki naliczane codziennie od salda z końca poprzedniej doby.{account.limitReached && <><br />Osiągnięto maksymalne saldo konta – odsetki nie są naliczane.</>}</p>}
+    </div>
   </article>;
 }
 
 function History({ transfers }) {
   return <section id="historia" className="history panel" aria-labelledby="history-heading">
-    <div className="panel-heading"><h2 id="history-heading">Ostatnie operacje</h2><span className="muted">Przelewy własne</span></div>
+    <div className="panel-heading"><h2 id="history-heading">Ostatnie operacje</h2><span className="muted">Przelewy własne i odsetki</span></div>
     {transfers.length === 0 && <p className="muted empty">Brak operacji do wyświetlenia.</p>}
     <ul className="history-list">
       {transfers.map((transfer) => <li key={transfer.id}>
-        <span className="history-icon" aria-hidden="true">⇄</span>
+        <span className="history-icon" aria-hidden="true">{transfer.type === 'interest' ? '%' : '⇄'}</span>
         <div className="history-details"><strong>{transfer.title}</strong><span>{transfer.source} → {transfer.destination}</span></div>
-        <div className="history-value"><strong>{money(transfer.amount)}</strong><time dateTime={transfer.createdAt}>{formatDate(transfer.createdAt)}</time></div>
+        <div className="history-value"><strong>{transfer.type === 'interest' ? '+' : ''}{money(transfer.amount)}</strong>{transfer.type === 'interest' ? <time dateTime={transfer.day}>za dobę {formatDay(transfer.day)}</time> : <time dateTime={transfer.createdAt}>{formatDate(transfer.createdAt)}</time>}</div>
       </li>)}
     </ul>
   </section>;
@@ -91,7 +95,22 @@ export function Dashboard({ name, initialData }) {
   const [notice, setNotice] = useState('');
   const [logoutBusy, setLogoutBusy] = useState(false);
   const total = data.accounts.reduce((sum, account) => sum + account.balance, 0);
-  const personalShare = total > 0 ? data.accounts[0].balance / total * 100 : 50;
+  const segments = allocationSegments(data.accounts);
+  const hasInvestment = data.accounts.some((account) => account.kind === 'investment');
+  const [openBusy, setOpenBusy] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  async function openInvestment() {
+    setOpenBusy(true);
+    try {
+      setData(await post('accounts', {}));
+      setNotice('Konto inwestycyjne zostało otwarte.');
+      setConfirmOpen(false);
+    } catch (error) {
+      setNotice(error.message);
+    }
+    setOpenBusy(false);
+  }
 
   async function logout() {
     setLogoutBusy(true);
@@ -124,13 +143,19 @@ export function Dashboard({ name, initialData }) {
           <div className="balance-main"><h2 id="balance-heading">Łączne saldo</h2><div className="balance-value">{money(total)}</div><p className="muted">Środki na {data.accounts.length} rachunkach</p></div>
           <div className="balance-allocation">
             <h3>Podział środków</h3>
-            <div className="allocation-bar" aria-hidden="true"><span style={{ width: personalShare + '%' }} /><span /></div>
-            <div className="allocation-labels"><span><i /> Osobiste</span><span><i /> Oszczędnościowe</span></div>
+            <div className="allocation-bar" aria-hidden="true">{segments.map((segment) => <span key={segment.id} className={'segment-' + segment.kind} style={{ width: segment.percent + '%' }} />)}</div>
+            <div className="allocation-labels">{segments.map((segment) => <span key={segment.id}><i className={'segment-' + segment.kind} /> {segment.label}</span>)}</div>
           </div>
         </section>
         <section id="rachunki" className="accounts" aria-labelledby="accounts-heading">
           <div className="section-heading"><h2 id="accounts-heading">Twoje rachunki</h2></div>
-          <div className="account-grid">{data.accounts.map((account, index) => <AccountCard key={account.id} account={account} index={index} />)}</div>
+          <div className="account-grid">{data.accounts.map((account) => <AccountCard key={account.id} account={account} />)}</div>
+          {!hasInvestment && <div className="open-investment panel">
+            <div><strong>Konto inwestycyjne</strong><p className="muted">5% rocznie, odsetki naliczane codziennie · Tryb demonstracyjny</p></div>
+            {confirmOpen
+              ? <div className="dialog-actions"><button className="secondary" disabled={openBusy} onClick={() => setConfirmOpen(false)}>Anuluj</button><button className="primary" disabled={openBusy} onClick={openInvestment}>{openBusy ? 'Otwieranie…' : 'Potwierdź otwarcie'}</button></div>
+              : <button className="primary" onClick={() => setConfirmOpen(true)}>Otwórz konto inwestycyjne</button>}
+          </div>}
         </section>
         <History transfers={data.transfers} />
       </main>
@@ -147,8 +172,9 @@ export function Dashboard({ name, initialData }) {
 
 function TransferDialog({ accounts, onClose, onSuccess }) {
   const dialog = useRef(null);
-  const [sourceId, setSource] = useState(accounts[0].id);
-  const [destinationId, setDestination] = useState(accounts[1].id);
+  const defaults = defaultTransferPair(accounts);
+  const [sourceId, setSource] = useState(defaults.sourceId);
+  const [destinationId, setDestination] = useState(defaults.destinationId);
   const [amount, setAmount] = useState('');
   const [title, setTitle] = useState('');
   const [pending, setPending] = useState(null);

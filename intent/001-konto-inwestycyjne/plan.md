@@ -1,6 +1,6 @@
 # Plan implementacji: Konto inwestycyjne z odsetkami naliczanymi dziennie (5% rocznie)
-Autor: Analityk systemowy. Wersja: 0.1. Status: draft. Data: 2026-12-08.
-Id: 001-konto-inwestycyjne. Specyfikacja: spec.md (wersja 0.1).
+Autor: Analityk systemowy. Wersja: 0.3. Status: in review. Data: 2026-12-14.
+Id: 001-konto-inwestycyjne. Specyfikacja: spec.md (wersja 0.3).
 
 ## 1. Podejście (poziom koncepcyjny)
 Zmiana dotyka trzech niezależnych obszarów: (a) nowy rodzaj rachunku i jego otwarcie, (b) obsługa trzech rachunków w całej aplikacji (pulpit, przelew, asystent), (c) proces naliczania odsetek – nowy dla systemu, bo dziś nic nie dzieje się bez żądania użytkownika. Proponuję dostarczać w kolejności, która daje wartość i ogranicza ryzyko:
@@ -12,10 +12,10 @@ Etapy 1–2 niosą największe ryzyko techniczne (zmiana struktury danych bez mi
 ## 2. Etapy
 | Etap | Cel | Zakres (wymagania ze spec) | Zależności | Rezultat weryfikowalny |
 |---|---|---|---|---|
-| E0 | Rozstrzygnięcie decyzji przed startem | OQ-1, OQ-2, OQ-3, OQ-4, OQ-5, OQ-6, OQ-7 | Właściciel produktu, architekt | Decyzje zapisane w spec.md (wersja 1.0); zatwierdzone założenia Z1–Z10, A11–A13 |
+| E0 | Rozstrzygnięcie decyzji przed startem | OQ-1, OQ-2, OQ-3, OQ-4, OQ-5, OQ-6, OQ-7, OQ-12, OQ-13 | Właściciel produktu, architekt | Decyzje zapisane w spec.md (wersja 1.0); zatwierdzone założenia Z1–Z10, A11–A13 |
 | E1 | Nowy rodzaj rachunku i otwarcie konta | FR-1, FR-2, FR-3, BR-10, NFR-5 | E0 (OQ-1, OQ-7) | AC-1, AC-2: klient otwiera jedno konto, saldo 0,00 zł |
 | E2 | Obsługa trzech rachunków w UI i przelewie | FR-7, FR-8, FR-10, FR-12 (wpłata ponad limit), BR-7, BR-11 | E1 | AC-9, AC-11, AC-13: wpłata i wypłata działają, saldo łączne, pasek i etykiety poprawne |
-| E3 | Naliczanie odsetek (reguła i księgowanie) | FR-4, FR-5, FR-12 (zatrzymanie naliczania), BR-1…BR-6, BR-9, NFR-1…NFR-4 | E1; E0 (OQ-5, OQ-6) | AC-3…AC-8, AC-10: poprawne kwoty, brak dubli, zaległe doby, zatrzymanie na limicie |
+| E3 | Naliczanie odsetek (reguła i księgowanie) | FR-4, FR-5, FR-12 (zatrzymanie naliczania), BR-1…BR-6, BR-9, NFR-1…NFR-4 | E1; E0 (OQ-5, OQ-6, OQ-12, OQ-13) | AC-3…AC-8, AC-10: poprawne kwoty, brak dubli, zaległe doby, zatrzymanie na limicie |
 | E4 | Odsetki w historii | FR-6, EX-4, OQ-2 | E3 | AC-14: wpis „Odsetki” widoczny, limit 25 pozycji zachowany |
 | E5 | Asystent i oznaczenia demo | FR-9, FR-11, FR-13, NFR-7 | E1, E4 | AC-12, AC-15: asystent podaje saldo, widoczna stawka i „Tryb demonstracyjny” |
 | E6 | Dokumentacja i przegląd końcowy | NFR-8; aktualizacja docs/02–07 | E1–E5 | Dokumentacja zgodna z działaniem; wszystkie AC zaliczone |
@@ -58,21 +58,72 @@ Każdy etap powinien być wdrażalny i sprawdzalny osobno. Etapy E2 i E3 mogą b
 
 ## 6. Pytania do architekta/developera
 Prosimy o ocenę wykonalności i wskazanie preferowanych rozwiązań. Poniższe pytania nie narzucają rozwiązania.
-- [ ] A-1: Jak najlepiej wprowadzić nowe informacje o rachunku (rodzaj, stawka) i o naliczeniach przy braku migracji schematu? Czy dopuszczalne jest wymaganie nowej bazy dla demo? (FR-1, OQ-1)
-- [ ] A-2: Jaki mechanizm powinien odpowiadać za naliczanie „raz na dobę” w tej architekturze aplikacji? Co jeśli aplikacja nie działa o północy – czy wystarczy naliczanie zaległości przy pierwszym użyciu? (FR-4, FR-5, OQ-5)
-- [ ] A-3: Jak zagwarantować idempotencję naliczania za dobę przy restartach i równoległych uruchomieniach? (BR-5, NFR-1)
-- [ ] A-4: Jak ująć wpis odsetek w historii, skoro dziś każdy wpis ma dwa różne rachunki? Czy lepiej rozszerzyć istniejący model, czy wprowadzić osobny typ wpisu? Jaki jest wpływ na ograniczenia integralności? (FR-6, OQ-2)
-- [ ] A-5: Jak zapewnić spójność naliczania z przelewami (współbieżność, limit oczekiwania 5 s)? (EX-8, NFR-3)
-- [ ] A-6: Jak testować logikę zależną od czasu (kolejne doby, rok przestępny, zmiana czasu) bez czekania? (AC-3…AC-8, BR-4)
-- [ ] A-7: Jak rozpoznawać rodzaj rachunku w UI i asystencie zamiast stałych identyfikatorów? Czy zmiana wymaga przebudowy ekranów? (FR-10, FR-11)
-- [ ] A-8: Gdzie powinna być wymuszona reguła maksymalnego salda (przelew, naliczanie), aby nie dało się jej obejść? (FR-12)
-- [ ] A-9: Czy docelowa operacja otwarcia rachunku mieści się w istniejącym wzorcu obsługi żądań (kontrola pochodzenia, sesja, obsługa błędów) bez wyjątków? (NFR-5, docs/05)
-- [ ] A-10: Szacunek pracochłonności per etap oraz ryzyka techniczne nieujęte powyżej.
-- [ ] A-11: Zgodność z wymogiem AGENTS.md (przed użyciem funkcji Next.js lektura `node_modules/next/dist/docs/`) – czy planowane zmiany w warstwie Next.js (nowy endpoint, ewentualne zadanie okresowe) wymagają wyjątków?
+
+Odpowiedzi architekta poniżej zostały **wygenerowane na potrzeby ćwiczenia AI-native SDLC** (symulacja odpowiedzi z ticketu JIRA); nie są rzeczywistą decyzją architekta. Odpowiedzi są celowo realistyczne i zawierają kompromisy oraz pytania zwrotne do analityka.
+
+### A-1: Nowe informacje o rachunku przy braku migracji schematu (FR-1, OQ-1) – ODPOWIEDZIANE
+- [x] **Odpowiedź architekta:** Dla demo dopuszczalna jest nowa, czysta baza; rodzaj rachunku staje się stałym atrybutem rachunku, a stawka 5% – parametrem produktu (jedna wartość dla rodzaju „inwestycyjny”), nie danymi każdego konta. Dla dwóch dotychczasowych kont rodzaj wynika z ich przeznaczenia. Automatyczna migracja istniejących baz nie jest warta kosztu w aplikacji demo.
+- **Kompromis / pytanie zwrotne:** Dotychczasowe dane demo (salda, historia) zostaną utracone przy przejściu na nową bazę. Czy właściciel produktu to akceptuje? (→ spec A15, OQ-1)
+
+### A-2: Mechanizm naliczania „raz na dobę” (FR-4, FR-5, OQ-5) – ODPOWIEDZIANE
+- [x] **Odpowiedź architekta:** Aplikacja nie ma i nie powinna dostać harmonogramu zadań w tle (zmiana infrastruktury nieproporcjonalna do demo). Rekomendacja: naliczanie „leniwe” – przy pierwszym kontakcie klienta po zmianie doby (logowanie, pulpit, przelew) system nalicza wszystkie zaległe doby, każdą osobno i kolejno. Jeśli aplikacja nie działa o północy, nic się nie traci – zaległości są nadrabiane.
+- **Kompromis / pytanie zwrotne:** Odsetki nie istnieją „fizycznie” do czasu wejścia klienta; przy długiej przerwie jednorazowo naliczanych jest wiele dób. Czy akceptowalny jest limit nadrabiania (propozycja: 366 dób na żądanie, reszta przy kolejnych)? (→ spec A14, OQ-11, PR-9)
+
+### A-3: Idempotencja naliczania (BR-5, NFR-1) – ODPOWIEDZIANE
+- [x] **Odpowiedź architekta:** Zasada „jedna doba – jedno konto – jedno naliczenie” będzie wymuszona przez bazę danych (unikalność pary konto + doba), a nie tylko przez logikę aplikacji. Ponowne lub równoległe uruchomienie za tę samą dobę kończy się bez duplikatu i bez błędu widocznego dla klienta.
+- Brak pytań zwrotnych.
+
+### A-4: Wpis odsetek w historii (FR-6, OQ-2) – ODPOWIEDZIANE
+- [x] **Odpowiedź architekta:** Rekomendowany osobny typ wpisu „Odsetki” – tylko konto docelowe, bez rachunku źródłowego. Reguła integralności „dwa różne rachunki i kwota > 0” zostaje dla przelewów, a dla odsetek obowiązuje „kwota > 0 i konto docelowe”. Rozszerzanie istniejącego modelu przelewu o „sztuczne konto banku” odradzane (zaburza sumy i kontrolę salda).
+- **Kompromis / pytanie zwrotne:** Zmieniają się reguły RB-D3 i RB-P4 oraz sposób prezentacji (np. „Bank → Konto inwestycyjne”). Przy limicie 25 pozycji odsetki (1 wpis/dobę) mogą wypychać przelewy z historii. Czy analityk akceptuje, czy potrzebne jest filtrowanie/oddzielne limity? (→ OQ-10, PR-5)
+
+### A-5: Spójność z przelewami (EX-8, NFR-3) – ODPOWIEDZIANE
+- [x] **Odpowiedź architekta:** Naliczenie jednej doby dla jednego konta wykonywane jest jako krótka, pojedyncza operacja atomowa na tych samych zasadach co przelew (ten sam limit oczekiwania 5 s). Przy kolejności „przelew, potem naliczenie” saldo bazowe liczone jest z salda na koniec poprzedniej doby, więc wynik jest deterministyczny.
+- **Uwaga:** Do ustalenia z analitykiem, jak zdefiniować „saldo na koniec doby D−1” gdy dzień wcześniej były przelewy po naliczeniu – wymaga odtworzenia salda z historii lub zapamiętania salda końcowego (decyzja wewnętrzna architekta; wpływ na NFR-6 – zob. OQ-3).
+
+### A-6: Testowanie logiki zależnej od czasu (AC-3…AC-8, BR-4) – ODPOWIEDZIANE
+- [x] **Odpowiedź architekta:** Bieżąca data będzie dostarczana do logiki naliczania jako parametr (zegar podmienialny w testach), dzięki czemu testy symulują kolejne doby, rok przestępny i zmianę czasu bez czekania. Stawka dzienna = 5%/365 także w roku przestępnym (zgodnie z Z1).
+- Brak pytań zwrotnych.
+
+### A-7: Rozpoznawanie rodzaju rachunku w UI i asystencie (FR-10, FR-11) – ODPOWIEDZIANE
+- [x] **Odpowiedź architekta:** Tak, wymagana jest przebudowa fragmentów ekranów: etykiety, pasek podziału i domyślny cel przelewu będą wynikać z rodzaju rachunku i liczby rachunków, a nie ze stałych pozycji. Asystent będzie rozpoznawał rachunki po rodzaju. Zakres: pulpit, okno przelewu, asystent; bez zmian w logowaniu.
+- **Kompromis:** Przy zmianach UI rośnie ryzyko regresji w istniejących testach – proponowane rozszerzenie testów regresyjnych w E2 (→ PR-4).
+
+### A-8: Miejsce wymuszenia maksymalnego salda (FR-12) – ODPOWIEDZIANE
+- [x] **Odpowiedź architekta:** Reguła limitu będzie zaimplementowana w jednym wspólnym miejscu logiki biznesowej używanym zarówno przez przelew, jak i naliczanie (bez duplikacji), tak aby nie dało się jej obejść. Zachowanie po przekroczeniu przez odsetki – rekomendacja: dopisać do wysokości limitu, komunikat informacyjny przy koncie.
+- **Pytanie zwrotne:** Wymagana decyzja biznesowa OQ-6 (pominąć całość vs. dopisać do limitu).
+
+### A-9: Operacja otwarcia rachunku a wzorzec obsługi żądań (NFR-5, docs/05) – ODPOWIEDZIANE
+- [x] **Odpowiedź architekta:** Mieści się w istniejącym wzorcu bez wyjątków: ta sama kontrola pochodzenia żądania, sesja, typ treści i kody błędów; autoryzacja obiektowa – klient otwiera konto tylko dla siebie. Jeden nowy punkt wejścia (otwarcie rachunku).
+- Brak pytań zwrotnych.
+
+### A-10: Szacunek pracochłonności i ryzyka nieujęte (ogół) – ODPOWIEDZIANE
+- [x] **Odpowiedź architekta (orientacyjnie, osobodni):** E0 – 0,5; E1 – 1,5; E2 – 2; E3 – 3; E4 – 1,5; E5 – 1; E6 – 1; razem ok. 10,5 (bez rezerwy; +20% na regresję). Największa niepewność: E3 (definicja salda na koniec doby, zaległe doby) i E2 (zmiany UI).
+- **Dodatkowe ryzyko (nowe):** Naliczanie „leniwe” (A-2) wymaga ustalenia, które żądania je uruchamiają; przy braku wejścia klienta saldo w raporcie/asystencie bez wcześniejszego naliczenia byłoby nieaktualne – proponowane naliczanie przy każdym odczycie rachunków.
+
+### A-11: Zgodność z AGENTS.md (Next.js) – ODPOWIEDZIANE
+- [x] **Odpowiedź architekta:** Wyjątki nie są wymagane. Przed implementacją zespół zapozna się z dokumentacją w `node_modules/next/dist/docs/` (w tej wersji Next.js zmieniły się API i konwencje). Zadanie okresowe nie jest planowane (A-2), więc nie dotykamy mechanizmów harmonogramowania.
+- Brak pytań zwrotnych.
+
+### A-12: Saldo bazowe doby przy naliczaniu „leniwym” (BR-2, EX-6, OQ-12) – OTWARTE (z audytu bezpieczeństwa SEC-1)
+- [ ] **Pytanie do architekta:** Jak zapewnić, że zaległe doby są naliczane od salda sprzed zmiany (wpłata/wypłata), a nie po niej? Czy każda zmiana salda konta inwestycyjnego (przelew, otwarcie) może najpierw naliczyć zaległe doby w tej samej operacji atomowej i czy zapamiętywane jest saldo końcowe doby? Jak to wpływa na E2/E3 i szacunek (A-10)?
+
+### A-13: Źródło czasu i symulacja doby w demo (A-6, OQ-13) – OTWARTE (z audytu bezpieczeństwa SEC-3)
+- [ ] **Pytanie do architekta:** Jak zagwarantować, że czas nigdy nie pochodzi z żądania klienta i że ewentualna symulacja doby (potrzebna do demo?) jest niedostępna z poziomu aplikacji poza wyłączoną domyślnie flagą środowiskową? Jak zabezpieczyć się przed naliczeniem za dobę z przyszłości przy błędnej dacie systemowej?
+
+### Nowe pytania zwrotne do analityka/właściciela produktu (z odpowiedzi architekta)
+- [ ] Z-1: Akceptacja utraty danych demo przy nowej bazie (A-1, OQ-1/A15).
+- [ ] Z-2: Akceptacja naliczania „leniwego” i limitu 366 dób (A-2, OQ-11/A14).
+- [ ] Z-3: Akceptacja zmiany reguł RB-D3/RB-P4 i prezentacji wpisu „Bank → Konto inwestycyjne” oraz wpływu na limit 25 pozycji (A-4, OQ-10).
+- [ ] Z-4: Decyzja OQ-6 (odsetki przekraczające limit salda).
+- [ ] Z-5: Ustalenie, czy odczyt rachunków ma zawsze wywoływać nadrobienie naliczeń (A-10). Uwaga z audytu (SEC-2): wtedy każdy odczyt może zajmować blokadę zapisu; do rozważenia naliczanie tylko przy zmianie doby.
+- [ ] Z-6: Definicja salda bazowego doby i wymóg naliczania zaległych dób przed każdą zmianą salda konta inwestycyjnego (A-12, OQ-12; audyt SEC-1).
+- [ ] Z-7: Czy do demo potrzebna jest symulacja doby i jak ją zabezpieczyć (A-13, OQ-13; audyt SEC-3).
+- [ ] Z-8: Zakres śladu audytowego odsetek i uzgadnialność (minimalny ślad: konto, doba, kwota, czas, saldo przed/po; rejestrowanie zdarzeń bezpieczeństwa) (OQ-3; audyt SEC-4).
 
 ## 7. Wymagane decyzje i zależności zewnętrzne
-- Właściciel produktu: potwierdzenie Z1–Z10 i A11–A13 (OQ-4); decyzja dot. limitu salda i komunikatu (OQ-6); wymóg audytu/identyfikatora odsetek (OQ-3); nazwa i numer nowego rachunku (OQ-7).
-- Architekt: decyzje A-1…A-11 (w szczególności OQ-1, OQ-2, OQ-5).
+- Właściciel produktu: potwierdzenie Z1–Z10 i A11–A13 (OQ-4); decyzja dot. limitu salda i komunikatu (OQ-6); wymóg audytu/identyfikatora odsetek (OQ-3); nazwa i numer nowego rachunku (OQ-7); potrzeba symulacji doby w demo (OQ-13); zakres śladu audytowego (OQ-3, Z-8).
+- Architekt: decyzje A-1…A-13 (w szczególności OQ-1, OQ-2, OQ-5, OQ-12, OQ-13).
 - Compliance (jeśli dotyczy): czy odsetki wymagają śladu audytowego i oznaczenia w historii (OQ-3).
 - Brak zależności od zespołów zewnętrznych (aplikacja demonstracyjna, tylko PLN, bez integracji).
 
@@ -88,3 +139,5 @@ Prosimy o ocenę wykonalności i wskazanie preferowanych rozwiązań. Poniższe 
 | Wersja | Data | Autor | Zmiana |
 |---|---|---|---|
 | 0.1 | 2026-12-08 | Analityk systemowy | Pierwszy szkic planu na podstawie spec.md 0.1 |
+| 0.2 | 2026-12-14 | Analityk systemowy | Dodano (wygenerowane) odpowiedzi architekta A-1…A-11 z ticketu JIRA, nowe pytania zwrotne Z-1…Z-5, szacunek pracochłonności; status in review; powiązanie ze spec.md 0.2 |
+| 0.3 | 2026-12-14 | Analityk systemowy | Pytania z audytu bezpieczeństwa: nowe A-12 (saldo bazowe doby) i A-13 (źródło czasu, symulacja doby) do architekta; nowe Z-6…Z-8; uzupełnione E0, E3, pkt 7 i Z-5; powiązanie ze spec.md 0.3. Pytania pozostają otwarte |

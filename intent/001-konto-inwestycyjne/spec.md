@@ -1,5 +1,5 @@
 # Specyfikacja: Konto inwestycyjne z odsetkami naliczanymi dziennie (5% rocznie)
-Autor: Analityk systemowy. Wersja: 0.1. Status: draft. Data: 2026-12-08.
+Autor: Analityk systemowy. Wersja: 0.3. Status: in review. Data: 2026-12-14.
 Id: 001-konto-inwestycyjne. Intent: intent/001-konto-inwestycyjne/intent.md (wersja 0.2). Plan: plan.md.
 
 ## 1. Cel i kontekst
@@ -161,19 +161,29 @@ Kompatybilność wsteczna: dotychczasowi klienci i rachunki działają bez zmian
 - ZAŁOŻENIE A11 (decyzja autora): doba = dzień kalendarzowy Europe/Warsaw; wpłata w dobie D zarabia od D+1.
 - ZAŁOŻENIE A12: Brak wpisu w historii dla odsetek równych 0 gr.
 - ZAŁOŻENIE A13: Konto inwestycyjne jest tworzone tylko na żądanie klienta; dane demo nie tworzą go z góry.
+- ZAŁOŻENIE A14 (z odpowiedzi architekta, do potwierdzenia): odsetki naliczane są „leniwie” – przy pierwszym kontakcie klienta z aplikacją po zmianie doby (logowanie, pulpit, przelew), nie w tle. Odsetki są więc wiarygodne w chwili, gdy klient je widzi, ale nie powstają, gdy nikt nie korzysta z aplikacji (skutek dla EX-6).
+- ZAŁOŻENIE A15 (z odpowiedzi architekta, do potwierdzenia): dla demo dopuszczalne jest uruchomienie na nowej (czystej) bazie; dane demo są odtwarzalne.
 
 ## 13. Pytania otwarte
-- [ ] OQ-1: Jak obsłużyć istniejące bazy bez migracji schematu (nowa baza, ręczna migracja, automatyczne dodanie pól)? (właściciel: architekt)
-- [ ] OQ-2: Jak ma być reprezentowany w historii wpis odsetek, skoro dziś każdy wpis ma rachunek źródłowy i docelowy (odsetki nie mają źródła)? Jak go pokazać klientowi (np. „Bank → Konto inwestycyjne”)? (właściciel: architekt / analityk)
-- [ ] OQ-3: Czy odsetki wymagają identyfikatora/audytu (kto i kiedy naliczył)? (właściciel: właściciel produktu / compliance)
-- [ ] OQ-4: Potwierdzenie Z1–Z10 oraz A11–A13, w szczególności stawki dziennej 5%/365 (też w roku przestępnym) i wartości maksymalnego salda. (właściciel: właściciel produktu)
-- [ ] OQ-5: Jaki mechanizm uruchamia naliczanie raz na dobę w aplikacji bez zadań cyklicznych (np. wewnętrzny harmonogram, uruchamianie przy żądaniu)? Co ma się dziać, gdy nikt nie korzysta z aplikacji? (właściciel: architekt)
-- [ ] OQ-6: Co przy odsetkach, które zwiększyłyby saldo ponad limit: pominąć całość, czy dopisać do limitu? Jaki komunikat po osiągnięciu limitu? (właściciel: właściciel produktu)
-- [ ] OQ-7: Jak nadawane są 4 ostatnie cyfry dla nowego rachunku i jaka jest jego nazwa wyświetlana? (właściciel: analityk / właściciel produktu)
-- [ ] OQ-8: Czy zmiana strefy czasowej/letniej lub zmiana daty systemowej wymaga szczególnej ochrony naliczeń? (właściciel: architekt)
-- [ ] OQ-9: Czy pytania asystenta o „ostatnią operację” mają uwzględniać odsetki? (właściciel: analityk)
+Odpowiedzi architekta (wersja 0.2) zostały wygenerowane na potrzeby ćwiczenia AI-native SDLC; szczegóły w plan.md, pkt 6.
+
+- [x] OQ-1: Istniejące bazy bez migracji schematu. **Odpowiedź architekta:** dla demo wystarczy uruchomienie na nowej bazie (dane demo odtwarzalne); automatyczna migracja poza zakresem. Rodzaj rachunku dla dwóch dotychczasowych kont wynika z ich przeznaczenia. → założenie A15; **do potwierdzenia przez właściciela produktu** (utrata dotychczasowych danych demo).
+- [x] OQ-2: Wpis odsetek w historii. **Odpowiedź architekta:** osobny typ wpisu „Odsetki” bez rachunku źródłowego (tylko konto docelowe); reguła „dwa różne rachunki” dotyczy wyłącznie przelewów. Klientowi pokazywany jako „Bank → Konto inwestycyjne”. Skutek: zmiana RB-D3/RB-P4 w dokumentacji. **Pozostaje:** akceptacja analityka (OQ-10).
+- [ ] OQ-3: Czy odsetki wymagają identyfikatora/audytu (kto i kiedy naliczył)? **Uwaga architekta:** minimalny ślad (konto, doba, data księgowania) będzie i tak zapisany dla idempotencji; rozszerzony audyt wymaga decyzji. **Uwaga z audytu bezpieczeństwa (SEC-4):** proponowany minimalny ślad to konto, doba, kwota, czas księgowania oraz saldo przed i po naliczeniu, a odsetki powinny być uzgadnialne (np. osobna pozycja „rachunek banku” jako źródło). Czy to wystarcza jako audyt i czy rejestrować też zdarzenia bezpieczeństwa (otwarcie konta, błędy naliczania)? (właściciel: właściciel produktu / compliance)
+- [ ] OQ-4: Potwierdzenie Z1–Z10 oraz A11–A15, w szczególności stawki dziennej 5%/365 (też w roku przestępnym) i wartości maksymalnego salda. **Uwaga architekta:** brak sprzeciwów technicznych wobec Z1–Z10. (właściciel: właściciel produktu)
+- [x] OQ-5: Mechanizm naliczania raz na dobę. **Odpowiedź architekta:** brak harmonogramu w tle; naliczanie „leniwe” przy pierwszym kontakcie klienta po zmianie doby, z nadrobieniem wszystkich zaległych dób. Gdy nikt nie korzysta z aplikacji, odsetki nie powstają, ale są nadrobione przy kolejnym użyciu. → założenie A14; **do potwierdzenia** (OQ-11).
+- [ ] OQ-6: Co przy odsetkach, które zwiększyłyby saldo ponad limit: pominąć całość, czy dopisać do limitu? Jaki komunikat po osiągnięciu limitu? **Rekomendacja architekta:** dopisać do wysokości limitu (prostsze i bardziej przewidywalne), komunikat informacyjny przy karcie konta. (właściciel: właściciel produktu)
+- [ ] OQ-7: Jak nadawane są 4 ostatnie cyfry dla nowego rachunku i jaka jest jego nazwa wyświetlana? **Uwaga architekta:** technicznie dowolny sposób; potrzebna decyzja biznesowa (proponowana nazwa „Inwestycyjne”). (właściciel: analityk / właściciel produktu)
+- [x] OQ-8: Strefa czasowa/zmiana czasu. **Odpowiedź architekta:** doba liczona jako data kalendarzowa Europe/Warsaw, więc zmiana czasu letni/zimowy nie wpływa na naliczenia; ochrona przed cofnięciem daty systemowej – naliczenie za dobę już zaksięgowaną jest ignorowane (BR-5).
+- [ ] OQ-9: Czy pytania asystenta o „ostatnią operację” mają uwzględniać odsetki? **Uwaga architekta:** techniczne obie opcje równie proste; wpis „Odsetki” może być domyślnie pomijany jako operacja klienta. (właściciel: analityk)
+- [ ] OQ-10 (nowe): Akceptacja prezentacji wpisu odsetek jako „Bank → Konto inwestycyjne” oraz zmiany reguł RB-D3 i RB-P4 (wpis bez rachunku źródłowego). (właściciel: analityk / właściciel produktu)
+- [ ] OQ-11 (nowe): Akceptacja naliczania „leniwego” (A14) – odsetki nie powstają w tle, a klient widzi je dopiero po wejściu do aplikacji. Czy akceptowalny jest limit jednorazowego nadrabiania (propozycja architekta: 366 dób na jedno żądanie, reszta przy kolejnych)? (właściciel: właściciel produktu)
+- [ ] OQ-12 (nowe, z audytu bezpieczeństwa SEC-1): Jak definiujemy „saldo na koniec doby D−1” przy naliczaniu „leniwym” (A14)? Ryzyko: klient po długiej przerwie wpłaca dużą kwotę, a zaległe doby zostają naliczone od salda już po wpłacie (odsetki za okres, w którym środków nie było); przy wypłacie odwrotnie. Do rozstrzygnięcia: czy każda zmiana salda konta inwestycyjnego (przelew, otwarcie) musi najpierw naliczyć zaległe doby w tej samej operacji oraz czy system zapamiętuje saldo końcowe doby. Dotyczy BR-2, EX-6, FR-5; po decyzji potrzebny nowy AC („długa przerwa, potem wpłata/wypłata”). (właściciel: architekt / analityk)
+- [ ] OQ-13 (nowe, z audytu bezpieczeństwa SEC-3): Czy do prezentacji demo potrzebna jest możliwość „przewinięcia doby” (symulacji czasu)? Jeśli tak: jak ją zabezpieczyć, aby nie była furtką do wytwarzania odsetek (czas nigdy z żądania klienta; symulacja tylko w testach lub za wyłączoną domyślnie flagą środowiskową; zakaz naliczania za dobę z przyszłości). (właściciel: właściciel produktu / architekt)
 
 ## Historia zmian
 | Wersja | Data | Autor | Zmiana |
 |---|---|---|---|
 | 0.1 | 2026-12-08 | Analityk systemowy | Pierwszy szkic specyfikacji na podstawie intent.md 0.2 |
+| 0.2 | 2026-12-14 | Analityk systemowy | Uwzględnienie (wygenerowanych) odpowiedzi architekta z ticketu JIRA: rozstrzygnięto OQ-1, 2, 5, 8; uwagi do OQ-3, 4, 6, 7, 9; nowe OQ-10, OQ-11; nowe założenia A14, A15; status in review |
+| 0.3 | 2026-12-14 | Analityk systemowy | Pytania z audytu bezpieczeństwa: nowe OQ-12 (saldo bazowe doby przy naliczaniu leniwym) i OQ-13 (symulacja doby w demo); rozszerzone OQ-3 (minimalny ślad audytowy, uzgadnialność odsetek). Pytania pozostają otwarte, bez zmian wymagań i AC |

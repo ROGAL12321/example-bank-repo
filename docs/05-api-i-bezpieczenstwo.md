@@ -4,7 +4,7 @@
 Opis kontraktu HTTP i mechanizmów ochronnych wspólnych dla wszystkich endpointów.
 
 ## Zakres
-`POST /api/login`, `/api/logout`, `/api/transfers`, `/api/chat` (wspólny wrapper `action()` w `lib/http.js`) oraz renderowanie strony `/`. Zaimplementowana jest tylko metoda **POST** (inne metody na `/api/*` – domyślna obsługa Next.js, 405).
+`POST /api/login`, `/api/logout`, `/api/accounts`, `/api/transfers`, `/api/chat` (wspólny wrapper `action()` w `lib/http.js`) oraz renderowanie strony `/`. Zaimplementowana jest tylko metoda **POST** (inne metody na `/api/*` – domyślna obsługa Next.js, 405).
 
 ## Kolejność kontroli żądania
 1. **Pochodzenie** – odrzucone (403 „Żądanie pochodzi spoza aplikacji.”) gdy `Sec-Fetch-Site: cross-site`, albo gdy nagłówek `Origin` jest niepoprawny/ma inny host niż `Host`.
@@ -21,6 +21,7 @@ Uwaga: sesja jest sprawdzana **przed** parsowaniem ciała, więc niezalogowany z
 | `POST /api/login` | `{email, password}` | 200 `{ok:true}` + ciasteczko | 401 złe dane |
 | `POST /api/logout` | `{}` (dowolny obiekt) | 200 `{ok:true}`, ciasteczko zerowane | – |
 | `POST /api/transfers` | `{sourceId, destinationId, amount, title, requestId}` | 200 `{accounts[], transfers[]}` | 400, 401, 404, 409 |
+| `POST /api/accounts` | `{}` (pola dodatkowe ignorowane) | 200 `{accounts[], transfers[]}` – otwiera konto inwestycyjne (saldo 0,00 zł) | 401, 403, 415, 400, 409 „Konto inwestycyjne już istnieje.” |
 | `POST /api/chat` | `{message}` | 200 `{answer}` | 400, 401 |
 
 Odpowiedź błędu: `{"error": "<komunikat po polsku>"}`.
@@ -32,7 +33,7 @@ Odpowiedź błędu: `{"error": "<komunikat po polsku>"}`.
 | 401 | Brak/wygasła sesja lub złe dane logowania |
 | 403 | Żądanie spoza aplikacji (cross-site) |
 | 404 | Rachunek nie znaleziony / nie należy do klienta |
-| 409 | Brak środków; konflikt `requestId` |
+| 409 | Brak środków; konflikt `requestId`; konto inwestycyjne już istnieje; przekroczenie maksymalnego salda konta inwestycyjnego |
 | 415 | Zły Content-Type |
 | 500 | Błąd nieoczekiwany – ogólny komunikat „Wystąpił błąd. Spróbuj ponownie.”, szczegóły tylko w logu serwera |
 
